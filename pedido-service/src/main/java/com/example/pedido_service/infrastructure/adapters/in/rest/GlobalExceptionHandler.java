@@ -9,6 +9,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.net.URI;
 import java.util.HashMap;
@@ -63,6 +64,16 @@ public class GlobalExceptionHandler {
         problem.setProperty("productId", ex.getProductId());
         problem.setProperty("currentStock", ex.getCurrentStock());
         problem.setProperty("requestedAmount", ex.getRequestedAmount());
+        return problem;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                String.format("Invalid value '%s' for parameter '%s'", ex.getValue(), ex.getName())
+        );
+        problem.setTitle("Invalid Parameter Format");
         return problem;
     }
 }

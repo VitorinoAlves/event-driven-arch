@@ -25,7 +25,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public UUID createOrder(CreateOrderCommand command) {
+    public Order createOrder(CreateOrderCommand command) {
         Order order = new Order(command.client(), OrderStatus.WAITING_FOR_PAYMENT);
         List<CreateOrderCommand.OrderItemCommand> consumedItems = new ArrayList<>();
 
@@ -36,8 +36,7 @@ public class OrderServiceImpl implements OrderService {
                 consumedItems.add(itemCmd);
                 order.addItem(product, itemCmd.quantity());
             }
-            Order savedOrder = orderRepository.save(order);
-            return savedOrder.getId();
+            return orderRepository.save(order);
         } catch (Exception e) {
             for (CreateOrderCommand.OrderItemCommand consumed : consumedItems) {
                 productService.replenishProductStock(consumed.productId(), consumed.quantity());
@@ -57,12 +56,16 @@ public class OrderServiceImpl implements OrderService {
     public void cancelOrder(UUID id) {
         Order order = getOrder(id);
 
-        if(order.getOrderStatus() != OrderStatus.CANCELLED) {
-            for(OrderItem item : order.getItems()) {
-                productService.replenishProductStock(item.productId(), item.quantity());
-            }
-            order.cancel();
-            orderRepository.save(order);
+        if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+            return;
         }
+
+        order.cancel();
+
+        for (OrderItem item : order.getItems()) {
+            productService.replenishProductStock(item.productId(), item.quantity());
+        }
+
+        orderRepository.save(order);
     }
 }
