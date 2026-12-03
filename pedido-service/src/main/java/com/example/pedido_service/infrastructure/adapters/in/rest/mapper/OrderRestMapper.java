@@ -21,7 +21,7 @@ public class OrderRestMapper {
 
     public OrderResponse domainToResponse(Order createdOrder) {
         List<OrderResponse.OrderItemResponse> orderItemResponsesList = createdOrder.getItems().stream().map(orderItem ->
-                new OrderResponse.OrderItemResponse(orderItem.productId(), orderItem.quantity(), orderItem.calculateSubtotal())).toList();
+                new OrderResponse.OrderItemResponse(orderItem.productId(), orderItem.productName(), orderItem.quantity(), orderItem.calculateSubtotal())).toList();
 
         return new OrderResponse(
                 createdOrder.getId(),

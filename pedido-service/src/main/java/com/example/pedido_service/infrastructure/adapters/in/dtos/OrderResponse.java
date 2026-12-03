@@ -10,6 +10,7 @@ public record OrderResponse(UUID id, String client, String orderStatus, List<Ord
 
     public record OrderItemResponse(
             UUID productId,
+            String productName,
             int quantity,
             BigDecimal subTotal
     ) { }

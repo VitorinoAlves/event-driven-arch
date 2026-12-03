@@ -58,8 +58,8 @@ public class OrderEntity {
         if (this.items == null) {
             this.items = new ArrayList<>();
         }
-        this.items.add(item);
-        item.setOrder(this);
+        this.items.add(item); // 1. Updates the parent's list (in-memory Java state)
+        item.setOrder(this); // 2. Updates the child's reference (database foreign key)
     }
 
     public void removeItem(OrderItemEntity item) {
