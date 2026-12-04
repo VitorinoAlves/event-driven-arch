@@ -1,6 +1,7 @@
 package com.example.pedido_service.infrastructure.adapters.in.rest;
 
 import com.example.pedido_service.domain.exceptions.InsufficientStockException;
+import com.example.pedido_service.domain.exceptions.InvalidOrderStateException;
 import com.example.pedido_service.domain.exceptions.InvalidProductDataException;
 import com.example.pedido_service.domain.exceptions.OrderNotFoundException;
 import com.example.pedido_service.domain.exceptions.ProductNotFoundException;
@@ -54,6 +55,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleOrderNotFound(OrderNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Order Not Found");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidOrderStateException.class)
+    public ProblemDetail handleInvalidOrderState(InvalidOrderStateException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Invalid Order State");
         return problem;
     }
 

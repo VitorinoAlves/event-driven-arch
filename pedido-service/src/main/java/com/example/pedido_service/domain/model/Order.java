@@ -1,5 +1,6 @@
 package com.example.pedido_service.domain.model;
 
+import com.example.pedido_service.domain.exceptions.InvalidOrderStateException;
 import com.example.pedido_service.domain.exceptions.InvalidProductDataException;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -64,10 +65,16 @@ public class Order {
     }
 
     public void markAsPaid() {
+        if (this.orderStatus != OrderStatus.WAITING_FOR_PAYMENT) {
+            throw new InvalidOrderStateException("Order is not waiting for payment");
+        }
         this.orderStatus = OrderStatus.PAID;
     }
 
     public void cancel() {
+        if (this.orderStatus != OrderStatus.WAITING_FOR_PAYMENT) {
+            throw new InvalidOrderStateException("Order can not be cancelled");
+        }
         this.orderStatus = OrderStatus.CANCELLED;
     }
 }

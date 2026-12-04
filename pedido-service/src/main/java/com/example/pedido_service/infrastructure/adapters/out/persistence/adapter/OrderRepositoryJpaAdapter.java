@@ -3,6 +3,7 @@ package com.example.pedido_service.infrastructure.adapters.out.persistence.adapt
 import com.example.pedido_service.domain.exceptions.OrderNotFoundException;
 import com.example.pedido_service.domain.model.Order;
 import com.example.pedido_service.domain.model.OrderItem;
+import com.example.pedido_service.domain.model.OrderStatus;
 import com.example.pedido_service.domain.ports.out.OrderRepository;
 import com.example.pedido_service.infrastructure.adapters.out.persistence.entity.OrderEntity;
 import com.example.pedido_service.infrastructure.adapters.out.persistence.entity.OrderItemEntity;
@@ -44,6 +45,12 @@ public class OrderRepositoryJpaAdapter implements OrderRepository {
     @Transactional(readOnly = true)
     public Optional<Order> findById(UUID id) {
         return orderJpaRepository.findWithItemsById(id).map(this::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public boolean updateStatusIfCurrent(UUID orderId, OrderStatus expectedStatus, OrderStatus targetStatus) {
+        return orderJpaRepository.updateStatusIfCurrent(orderId, expectedStatus, targetStatus) > 0;
     }
 
     private Order toDomain(OrderEntity entity) {

@@ -18,7 +18,9 @@ public class BeanConfiguration {
     }
 
     @Bean
-    public OrderService orderService(OrderRepository orderRepository, ProductService productService) {
-        return new OrderServiceImpl(orderRepository, productService);
+    public OrderService orderService(OrderRepository orderRepository, ProductRepository productRepository) {
+        return new TransactionalOrderService(
+                new OrderServiceImpl(orderRepository, productRepository)
+        );
     }
 }

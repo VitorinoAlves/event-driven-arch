@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public interface ProductRepository {
     Product save(Product product);
-    Product update(Product product);
     Optional<Product> findById(UUID id);
+    void consumeStock(UUID productId, int amount);
+    void replenishStock(UUID productId, int amount);
 }

@@ -1,0 +1,64 @@
+1. Products (/products)
+  Create a product (201 Created + Location header):
+
+    curl -i -X POST http://localhost:8081/products \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "Mechanical Keyboard",
+        "description": "RGB Backlit",
+        "amount": 10,
+        "price": 149.99
+      }'
+  (Save the returned id UUID as <PRODUCT_ID> for the requests below.)
+  Get product by ID (200 OK):                                                                                                                                                                                                       
+
+    curl -i http://localhost:8081/products/<PRODUCT_ID>                                                                                                                                                                             
+  ──────
+  2. Orders (/orders)                                                                                                                                                                                                               
+
+  Create an order (201 Created + Location header):                                                                                                                                                                                  
+    curl -i -X POST http://localhost:8081/orders \
+      -H "Content-Type: application/json" \
+      -d '{
+        "client": "Alice",
+        "items": [
+          {
+            "productId": "<PRODUCT_ID>",
+            "quantity": 2
+          }
+        ]
+      }'
+  (Save the returned id UUID as <ORDER_ID> for the requests below.)
+
+  Get order by ID (200 OK):
+    curl -i http://localhost:8081/orders/<ORDER_ID>
+  Cancel an order (204 No Content, replenishes product stock):
+    curl -i -X POST http://localhost:8081/orders/<ORDER_ID>/cancel
+  ──────
+  3. Error & Validation Checks (ProblemDetail responses)
+
+  Validation error (400 Bad Request):
+    curl -i -X POST http://localhost:8081/products \
+      -H "Content-Type: application/json" \
+      -d '{"name": " ", "amount": -1, "price": 0}'
+  Insufficient stock (422 Unprocessable Content):
+
+    curl -i -X POST http://localhost:8081/orders \
+      -H "Content-Type: application/json" \
+      -d '{
+        "client": "Alice",
+        "items": [
+          {
+            "productId": "<PRODUCT_ID>",
+            "quantity": 9999
+          }
+        ]
+      }'
+
+  Resource not found (404 Not Found):                                                                                                                                                                                               
+
+    curl -i http://localhost:8081/orders/00000000-0000-0000-0000-000000000000                                                                                                                                                       
+                                                                                                                                                                                                                                    
+  Invalid UUID path parameter (400 Bad Request):                                                                                                                                                                                    
+                                                                                                                                                                                                                                    
+    curl -i http://localhost:8081/products/not-a-uuid                                  

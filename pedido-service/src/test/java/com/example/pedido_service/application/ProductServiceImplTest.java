@@ -1,6 +1,7 @@
 package com.example.pedido_service.application;
 
 import com.example.pedido_service.domain.exceptions.InsufficientStockException;
+import com.example.pedido_service.domain.exceptions.InvalidProductDataException;
 import com.example.pedido_service.domain.exceptions.ProductNotFoundException;
 import com.example.pedido_service.domain.model.Product;
 import com.example.pedido_service.domain.ports.in.CreateProductCommand;
@@ -69,37 +70,66 @@ class ProductServiceImplTest {
     @Test
     void shouldConsumeProductStockSuccessfully() {
         UUID productId = UUID.randomUUID();
-        Product product = new Product(productId, "Keyboard", "Mechanical", 10, new BigDecimal("100.00"));
-
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
         productService.consumeProductStock(productId, 3);
 
-        assertEquals(7, product.getAmount());
-        verify(productRepository, times(1)).update(product);
+        verify(productRepository, times(1)).consumeStock(productId, 3);
     }
 
     @Test
-    void shouldThrowProductNotFoundExceptionWhenConsumingStockForNonExistentProduct() {
+    void shouldThrowInvalidProductDataExceptionWhenConsumingNonPositiveAmount() {
         UUID productId = UUID.randomUUID();
-        when(productRepository.findById(productId)).thenReturn(Optional.empty());
+
+        assertThrows(InvalidProductDataException.class, () ->
+                productService.consumeProductStock(productId, 0)
+        );
+        assertThrows(InvalidProductDataException.class, () ->
+                productService.consumeProductStock(productId, -2)
+        );
+        verify(productRepository, never()).consumeStock(any(), anyInt());
+    }
+
+    @Test
+    void shouldPropagateProductNotFoundExceptionWhenConsumingStockForNonExistentProduct() {
+        UUID productId = UUID.randomUUID();
+        doThrow(new ProductNotFoundException(productId))
+                .when(productRepository).consumeStock(productId, 5);
 
         assertThrows(ProductNotFoundException.class, () ->
                 productService.consumeProductStock(productId, 5)
         );
-        verify(productRepository, never()).update(any());
     }
 
     @Test
-    void shouldThrowInsufficientStockExceptionWhenStockIsNotEnough() {
+    void shouldPropagateInsufficientStockExceptionWhenStockIsNotEnough() {
         UUID productId = UUID.randomUUID();
-        Product product = new Product(productId, "Keyboard", "Mechanical", 2, new BigDecimal("100.00"));
-
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        doThrow(new InsufficientStockException(productId, 2, 5))
+                .when(productRepository).consumeStock(productId, 5);
 
         assertThrows(InsufficientStockException.class, () ->
                 productService.consumeProductStock(productId, 5)
         );
-        verify(productRepository, never()).update(any());
+    }
+
+    @Test
+    void shouldReplenishProductStockSuccessfully() {
+        UUID productId = UUID.randomUUID();
+
+        productService.replenishProductStock(productId, 4);
+
+        verify(productRepository, times(1)).replenishStock(productId, 4);
+    }
+
+    @Test
+    void shouldThrowInvalidProductDataExceptionWhenReplenishingNonPositiveAmount() {
+        UUID productId = UUID.randomUUID();
+
+        assertThrows(InvalidProductDataException.class, () ->
+                productService.replenishProductStock(productId, 0)
+        );
+        assertThrows(InvalidProductDataException.class, () ->
+                productService.replenishProductStock(productId, -1)
+        );
+        verify(productRepository, never()).replenishStock(any(), anyInt());
     }
 }

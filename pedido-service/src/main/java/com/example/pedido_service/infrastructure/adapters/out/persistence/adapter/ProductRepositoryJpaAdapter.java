@@ -1,13 +1,15 @@
 package com.example.pedido_service.infrastructure.adapters.out.persistence.adapter;
 
-import com.example.pedido_service.infrastructure.adapters.out.persistence.entity.ProductEntity;
-import com.example.pedido_service.infrastructure.adapters.out.persistence.repository.ProductJpaRepository;
+import com.example.pedido_service.domain.exceptions.InsufficientStockException;
+import com.example.pedido_service.domain.exceptions.InvalidProductDataException;
+import com.example.pedido_service.domain.exceptions.ProductNotFoundException;
 import com.example.pedido_service.domain.model.Product;
 import com.example.pedido_service.domain.ports.out.ProductRepository;
+import com.example.pedido_service.infrastructure.adapters.out.persistence.entity.ProductEntity;
+import com.example.pedido_service.infrastructure.adapters.out.persistence.repository.ProductJpaRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,17 +32,30 @@ public class ProductRepositoryJpaAdapter implements ProductRepository {
 
     @Override
     @Transactional
-    public Product update(Product product) {
-        ProductEntity existing = productJpaRepository.findById(product.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + product.getId()));
+    public void consumeStock(UUID productId, int amount) {
+        if (amount <= 0) {
+            throw new InvalidProductDataException("Amount to consume must be greater than 0");
+        }
 
-        existing.setName(product.getName());
-        existing.setDescription(product.getDescription());
-        existing.setAmount(product.getAmount());
-        existing.setPrice(product.getPrice());
+        int updatedRows = productJpaRepository.decrementStock(productId, amount);
+        if (updatedRows == 0) {
+            Integer currentStock = productJpaRepository.findAmountById(productId)
+                    .orElseThrow(() -> new ProductNotFoundException(productId));
+            throw new InsufficientStockException(productId, currentStock, amount);
+        }
+    }
 
-        ProductEntity updated = productJpaRepository.save(existing);
-        return toDomain(updated);
+    @Override
+    @Transactional
+    public void replenishStock(UUID productId, int amount) {
+        if (amount <= 0) {
+            throw new InvalidProductDataException("Amount to replenish must be greater than 0");
+        }
+
+        int updatedRows = productJpaRepository.incrementStock(productId, amount);
+        if (updatedRows == 0) {
+            throw new ProductNotFoundException(productId);
+        }
     }
 
     @Override
