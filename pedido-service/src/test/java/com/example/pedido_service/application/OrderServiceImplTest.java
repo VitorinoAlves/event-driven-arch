@@ -9,6 +9,7 @@ import com.example.pedido_service.domain.model.OrderItem;
 import com.example.pedido_service.domain.model.OrderStatus;
 import com.example.pedido_service.domain.model.Product;
 import com.example.pedido_service.domain.ports.in.CreateOrderCommand;
+import com.example.pedido_service.domain.ports.out.OrderEventPublisher;
 import com.example.pedido_service.domain.ports.out.OrderRepository;
 import com.example.pedido_service.domain.ports.out.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,9 @@ class OrderServiceImplTest {
 
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private OrderEventPublisher orderEventPublisher;
 
     @InjectMocks
     private OrderServiceImpl orderService;
@@ -61,6 +65,7 @@ class OrderServiceImplTest {
         assertEquals(1, created.getItems().size());
         verify(productRepository).consumeStock(productId, 2);
         verify(orderRepository).save(any(Order.class));
+        verify(orderEventPublisher).sendMessage(created);
     }
 
     @Test
@@ -77,6 +82,7 @@ class OrderServiceImplTest {
 
         verify(productRepository, never()).consumeStock(any(), anyInt());
         verify(orderRepository, never()).save(any());
+        verify(orderEventPublisher, never()).sendMessage(any());
     }
 
     @Test
@@ -105,6 +111,7 @@ class OrderServiceImplTest {
         verify(productRepository).consumeStock(p1, 2);
         verify(productRepository, never()).replenishStock(any(), anyInt());
         verify(orderRepository, never()).save(any());
+        verify(orderEventPublisher, never()).sendMessage(any());
     }
 
     @Test

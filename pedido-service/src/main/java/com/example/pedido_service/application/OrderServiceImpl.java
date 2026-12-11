@@ -9,6 +9,7 @@ import com.example.pedido_service.domain.model.OrderStatus;
 import com.example.pedido_service.domain.model.Product;
 import com.example.pedido_service.domain.ports.in.CreateOrderCommand;
 import com.example.pedido_service.domain.ports.in.OrderService;
+import com.example.pedido_service.domain.ports.out.OrderEventPublisher;
 import com.example.pedido_service.domain.ports.out.OrderRepository;
 import com.example.pedido_service.domain.ports.out.ProductRepository;
 
@@ -18,10 +19,12 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final OrderEventPublisher orderEventPublisher;
 
-    public OrderServiceImpl(OrderRepository orderRepository, ProductRepository productRepository) {
+    public OrderServiceImpl(OrderRepository orderRepository, ProductRepository productRepository, OrderEventPublisher orderEventPublisher) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
+        this.orderEventPublisher = orderEventPublisher;
     }
 
     @Override
@@ -35,7 +38,9 @@ public class OrderServiceImpl implements OrderService {
             productRepository.consumeStock(product.getId(), itemCmd.quantity());
         }
 
-        return orderRepository.save(order);
+        Order createdOrder = orderRepository.save(order);
+        orderEventPublisher.sendMessage(createdOrder);
+        return createdOrder;
     }
 
     @Override

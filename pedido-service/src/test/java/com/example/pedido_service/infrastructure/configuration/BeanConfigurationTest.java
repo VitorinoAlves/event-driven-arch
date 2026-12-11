@@ -2,6 +2,7 @@ package com.example.pedido_service.infrastructure.configuration;
 
 import com.example.pedido_service.domain.ports.in.OrderService;
 import com.example.pedido_service.domain.ports.in.ProductService;
+import com.example.pedido_service.domain.ports.out.OrderEventPublisher;
 import com.example.pedido_service.domain.ports.out.OrderRepository;
 import com.example.pedido_service.domain.ports.out.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -27,8 +28,9 @@ class BeanConfigurationTest {
         BeanConfiguration config = new BeanConfiguration();
         OrderRepository orderRepository = mock(OrderRepository.class);
         ProductRepository productRepository = mock(ProductRepository.class);
+        OrderEventPublisher orderEventPublisher = mock(OrderEventPublisher.class);
 
-        OrderService orderService = config.orderService(orderRepository, productRepository);
+        OrderService orderService = config.orderService(orderRepository, productRepository, orderEventPublisher);
 
         assertNotNull(orderService);
         assertInstanceOf(TransactionalOrderService.class, orderService);
