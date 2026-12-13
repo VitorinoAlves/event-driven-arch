@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 @Getter
@@ -12,23 +13,22 @@ import java.util.UUID;
 @NoArgsConstructor
 public class CreditResult {
 
+    private static final BigDecimal MAX_APPROVED_CREDIT = new BigDecimal("1000.00");
+
     private UUID orderId;
     private String client;
     private BigDecimal totalPrice;
     private boolean creditApproved;
 
     public CreditResult(UUID orderId, String client, BigDecimal totalPrice) {
-        this.orderId = orderId;
-        this.client = client;
-        this.totalPrice = totalPrice;
+        this.orderId = Objects.requireNonNull(orderId, "orderId must not be null");
+        this.client = Objects.requireNonNull(client, "client must not be null");
+        this.totalPrice = Objects.requireNonNull(totalPrice, "totalPrice must not be null");
+        this.creditApproved = false;
     }
 
     public void analyzeCredit() {
-        if (this.totalPrice != null && this.totalPrice.compareTo(new BigDecimal("1000.00")) > 0) {
-            this.creditApproved=false;
-        } else {
-            this.creditApproved=true;
-        }
+        this.creditApproved = this.totalPrice.compareTo(MAX_APPROVED_CREDIT) <= 0;
     }
 
 }
