@@ -2,6 +2,7 @@ package com.example.pedido_service.infrastructure.configuration;
 
 import com.example.pedido_service.domain.model.Order;
 import com.example.pedido_service.domain.ports.in.CreateOrderCommand;
+import com.example.pedido_service.domain.ports.in.CreditResultCommand;
 import com.example.pedido_service.domain.ports.in.OrderService;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,5 +32,11 @@ public class TransactionalOrderService implements OrderService {
     @Transactional
     public void cancelOrder(UUID id) {
         delegate.cancelOrder(id);
+    }
+
+    @Override
+    @Transactional
+    public void analyzeCreditResult(CreditResultCommand command) {
+      delegate.analyzeCreditResult(command);
     }
 }

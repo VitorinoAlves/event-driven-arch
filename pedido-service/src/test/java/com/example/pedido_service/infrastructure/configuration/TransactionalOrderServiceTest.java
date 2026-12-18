@@ -3,6 +3,7 @@ package com.example.pedido_service.infrastructure.configuration;
 import com.example.pedido_service.domain.model.Order;
 import com.example.pedido_service.domain.model.OrderStatus;
 import com.example.pedido_service.domain.ports.in.CreateOrderCommand;
+import com.example.pedido_service.domain.ports.in.CreditResultCommand;
 import com.example.pedido_service.domain.ports.in.OrderService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,14 +63,25 @@ class TransactionalOrderServiceTest {
     }
 
     @Test
+    void shouldDelegateAnalyzeCreditResult() {
+        CreditResultCommand command = new CreditResultCommand(UUID.randomUUID(), true);
+
+        transactionalOrderService.analyzeCreditResult(command);
+
+        verify(delegate).analyzeCreditResult(command);
+    }
+
+    @Test
     void shouldDeclareExpectedTransactionalBoundaries() throws NoSuchMethodException {
         Method createMethod = TransactionalOrderService.class.getMethod("createOrder", CreateOrderCommand.class);
         Method getMethod = TransactionalOrderService.class.getMethod("getOrder", UUID.class);
         Method cancelMethod = TransactionalOrderService.class.getMethod("cancelOrder", UUID.class);
+        Method analyzeCreditMethod = TransactionalOrderService.class.getMethod("analyzeCreditResult", CreditResultCommand.class);
 
         Transactional createTx = createMethod.getAnnotation(Transactional.class);
         Transactional getTx = getMethod.getAnnotation(Transactional.class);
         Transactional cancelTx = cancelMethod.getAnnotation(Transactional.class);
+        Transactional analyzeCreditTx = analyzeCreditMethod.getAnnotation(Transactional.class);
 
         assertNotNull(createTx);
         assertFalse(createTx.readOnly());
@@ -77,5 +89,7 @@ class TransactionalOrderServiceTest {
         assertTrue(getTx.readOnly());
         assertNotNull(cancelTx);
         assertFalse(cancelTx.readOnly());
+        assertNotNull(analyzeCreditTx);
+        assertFalse(analyzeCreditTx.readOnly());
     }
 }

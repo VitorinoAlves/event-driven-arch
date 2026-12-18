@@ -8,6 +8,7 @@ import com.example.pedido_service.domain.model.OrderItem;
 import com.example.pedido_service.domain.model.OrderStatus;
 import com.example.pedido_service.domain.model.Product;
 import com.example.pedido_service.domain.ports.in.CreateOrderCommand;
+import com.example.pedido_service.domain.ports.in.CreditResultCommand;
 import com.example.pedido_service.domain.ports.in.OrderService;
 import com.example.pedido_service.domain.ports.out.OrderEventPublisher;
 import com.example.pedido_service.domain.ports.out.OrderRepository;
@@ -79,6 +80,30 @@ public class OrderServiceImpl implements OrderService {
 
         for (OrderItem item : order.getItems()) {
             productRepository.replenishStock(item.productId(), item.quantity());
+        }
+    }
+
+    @Override
+    public void analyzeCreditResult(CreditResultCommand command) {
+        if (command == null || command.orderId() == null) {
+            throw new IllegalArgumentException("CreditResultCommand and orderId must not be null");
+        }
+
+        if (command.creditApproved()) {
+            boolean orderUpdated = orderRepository.updateStatusIfCurrent(
+                    command.orderId(), OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.PAID
+            );
+            if (!orderUpdated) {
+                Order currentOrder = getOrder(command.orderId());
+                if (currentOrder.getOrderStatus() == OrderStatus.PAID) {
+                    return;
+                }
+                throw new InvalidOrderStateException(
+                        "Order " + command.orderId() + " cannot be marked as PAID in status " + currentOrder.getOrderStatus()
+                );
+            }
+        } else {
+            cancelOrder(command.orderId());
         }
     }
 }

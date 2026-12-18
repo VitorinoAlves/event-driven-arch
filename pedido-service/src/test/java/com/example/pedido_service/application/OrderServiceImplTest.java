@@ -9,6 +9,7 @@ import com.example.pedido_service.domain.model.OrderItem;
 import com.example.pedido_service.domain.model.OrderStatus;
 import com.example.pedido_service.domain.model.Product;
 import com.example.pedido_service.domain.ports.in.CreateOrderCommand;
+import com.example.pedido_service.domain.ports.in.CreditResultCommand;
 import com.example.pedido_service.domain.ports.out.OrderEventPublisher;
 import com.example.pedido_service.domain.ports.out.OrderRepository;
 import com.example.pedido_service.domain.ports.out.ProductRepository;
@@ -215,5 +216,88 @@ class OrderServiceImplTest {
         when(orderRepository.findById(orderId)).thenReturn(Optional.empty());
 
         assertThrows(OrderNotFoundException.class, () -> orderService.getOrder(orderId));
+    }
+
+    @Test
+    void shouldMarkOrderAsPaidWhenCreditIsApproved() {
+        UUID orderId = UUID.randomUUID();
+        CreditResultCommand command = new CreditResultCommand(orderId, true);
+
+        when(orderRepository.updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.PAID))
+                .thenReturn(true);
+
+        orderService.analyzeCreditResult(command);
+
+        verify(orderRepository).updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.PAID);
+        verify(orderRepository, never()).findById(any());
+        verify(productRepository, never()).replenishStock(any(), anyInt());
+    }
+
+    @Test
+    void shouldBeIdempotentWhenCreditApprovedForAlreadyPaidOrder() {
+        UUID orderId = UUID.randomUUID();
+        Order paidOrder = new Order(orderId, "Alice", List.of(), OrderStatus.PAID);
+        CreditResultCommand command = new CreditResultCommand(orderId, true);
+
+        when(orderRepository.updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.PAID))
+                .thenReturn(false);
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(paidOrder));
+
+        assertDoesNotThrow(() -> orderService.analyzeCreditResult(command));
+        verify(orderRepository).findById(orderId);
+    }
+
+    @Test
+    void shouldThrowInvalidOrderStateWhenCreditApprovedForCancelledOrder() {
+        UUID orderId = UUID.randomUUID();
+        Order cancelledOrder = new Order(orderId, "Alice", List.of(), OrderStatus.CANCELLED);
+        CreditResultCommand command = new CreditResultCommand(orderId, true);
+
+        when(orderRepository.updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.PAID))
+                .thenReturn(false);
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(cancelledOrder));
+
+        assertThrows(InvalidOrderStateException.class, () -> orderService.analyzeCreditResult(command));
+    }
+
+    @Test
+    void shouldThrowOrderNotFoundWhenCreditApprovedForMissingOrder() {
+        UUID orderId = UUID.randomUUID();
+        CreditResultCommand command = new CreditResultCommand(orderId, true);
+
+        when(orderRepository.updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.PAID))
+                .thenReturn(false);
+        when(orderRepository.findById(orderId)).thenReturn(Optional.empty());
+
+        assertThrows(OrderNotFoundException.class, () -> orderService.analyzeCreditResult(command));
+    }
+
+    @Test
+    void shouldCancelOrderAndReplenishStockWhenCreditIsRejected() {
+        UUID orderId = UUID.randomUUID();
+        UUID productId = UUID.randomUUID();
+        Order order = new Order(
+                orderId,
+                "Alice",
+                List.of(new OrderItem(productId, "Mouse", 2, new BigDecimal("50.00"))),
+                OrderStatus.WAITING_FOR_PAYMENT
+        );
+        CreditResultCommand command = new CreditResultCommand(orderId, false);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+        when(orderRepository.updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.CANCELLED))
+                .thenReturn(true);
+
+        orderService.analyzeCreditResult(command);
+
+        verify(orderRepository).updateStatusIfCurrent(orderId, OrderStatus.WAITING_FOR_PAYMENT, OrderStatus.CANCELLED);
+        verify(productRepository).replenishStock(productId, 2);
+    }
+
+    @Test
+    void shouldThrowIllegalArgumentWhenCreditResultCommandOrOrderIdIsNull() {
+        assertThrows(IllegalArgumentException.class, () -> orderService.analyzeCreditResult(null));
+        assertThrows(IllegalArgumentException.class,
+                () -> orderService.analyzeCreditResult(new CreditResultCommand(null, true)));
     }
 }
