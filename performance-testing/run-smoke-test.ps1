@@ -19,5 +19,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Running k6 smoke test against $BaseUrl with RUN_PREFIX=$RunPrefix..."
-k6 run -e BASE_URL=$BaseUrl -e RUN_PREFIX=$RunPrefix $k6Script
+Get-Content -Raw -Path $k6Script | docker run --rm -i `
+    -e BASE_URL=$BaseUrl `
+    -e RUN_PREFIX=$RunPrefix `
+    grafana/k6 run -
 exit $LASTEXITCODE
